@@ -1,0 +1,347 @@
+# Cities used to build population-weighted country weather (Open-Meteo, ERA5).
+#
+# Selection rule: the six largest cities of each country by city-proper population.
+#   - All six make the country value; dropping the sixth is used to check
+#     that the result barely depends on the number of cities.
+#   - A suburb of a city already listed is skipped (e.g. Espoo, Piraeus, Baerum):
+#     it falls in the same ~28 km ERA5 grid cell and adds no new weather.
+#   - Cities on islands not connected to the national grid in 2015-2020 are
+#     skipped (Crete, Madeira, Canary Islands), since their demand is not in the load data.
+#
+# Populations: approximate but validated by the user briefly, city proper (municipality), 
+# from the latest census or official estimate before 2020, rounded to the nearest thousand. 
+# They act only as relative weights, so a few percent of error does not matter.
+# Coordinates: city centre, decimal degrees (WGS84).
+
+AT:
+  name: Austria
+  cities:
+    - {name: Vienna,     lat: 48.2082, lon: 16.3738, population: 1_911_000}
+    - {name: Graz,       lat: 47.0707, lon: 15.4395, population:   291_000}
+    - {name: Linz,       lat: 48.3069, lon: 14.2858, population:   206_000}
+    - {name: Salzburg,   lat: 47.8095, lon: 13.0550, population:   155_000}
+    - {name: Innsbruck,  lat: 47.2692, lon: 11.4041, population:   132_000}
+    - {name: Klagenfurt, lat: 46.6249, lon: 14.3050, population:   101_000}
+
+BE:
+  name: Belgium
+  cities:
+    - {name: Brussels,  lat: 50.8503, lon: 4.3517, population: 1_209_000}
+    - {name: Antwerp,   lat: 51.2194, lon: 4.4025, population:   529_000}
+    - {name: Ghent,     lat: 51.0543, lon: 3.7174, population:   263_000}
+    - {name: Charleroi, lat: 50.4108, lon: 4.4446, population:   202_000}
+    - {name: Liege,     lat: 50.6326, lon: 5.5797, population:   197_000}
+    - {name: Bruges,    lat: 51.2093, lon: 3.2247, population:   118_000}
+
+BG:
+  name: Bulgaria
+  cities:
+    - {name: Sofia,        lat: 42.6977, lon: 23.3219, population: 1_242_000}
+    - {name: Plovdiv,      lat: 42.1354, lon: 24.7453, population:   346_000}
+    - {name: Varna,        lat: 43.2141, lon: 27.9147, population:   336_000}
+    - {name: Burgas,       lat: 42.5048, lon: 27.4626, population:   203_000}
+    - {name: Ruse,         lat: 43.8356, lon: 25.9657, population:   142_000}
+    - {name: Stara Zagora, lat: 42.4258, lon: 25.6345, population:   136_000}
+
+CH:
+  name: Switzerland
+  cities:
+    - {name: Zurich,     lat: 47.3769, lon: 8.5417, population: 421_000}
+    - {name: Geneva,     lat: 46.2044, lon: 6.1432, population: 203_000}
+    - {name: Basel,      lat: 47.5596, lon: 7.5886, population: 178_000}
+    - {name: Lausanne,   lat: 46.5197, lon: 6.6323, population: 139_000}
+    - {name: Bern,       lat: 46.9480, lon: 7.4474, population: 134_000}
+    - {name: Winterthur, lat: 47.4988, lon: 8.7237, population: 114_000}
+
+CY:
+  name: Cyprus
+  # Government-controlled area only (the load data does not cover the north).
+  # Urban areas instead of municipalities: Cypriot municipalities are very small.
+  cities:
+    - {name: Nicosia,   lat: 35.1856, lon: 33.3823, population: 245_000}
+    - {name: Limassol,  lat: 34.7071, lon: 33.0226, population: 184_000}
+    - {name: Larnaca,   lat: 34.9229, lon: 33.6233, population:  85_000}
+    - {name: Paphos,    lat: 34.7720, lon: 32.4297, population:  63_000}
+    - {name: Aradippou, lat: 34.9517, lon: 33.5917, population:  20_000}
+    - {name: Paralimni, lat: 35.0379, lon: 33.9817, population:  15_000}
+
+CZ:
+  name: Czechia
+  cities:
+    - {name: Prague,  lat: 50.0755, lon: 14.4378, population: 1_324_000}
+    - {name: Brno,    lat: 49.1951, lon: 16.6068, population:   381_000}
+    - {name: Ostrava, lat: 49.8209, lon: 18.2625, population:   287_000}
+    - {name: Plzen,   lat: 49.7384, lon: 13.3736, population:   174_000}
+    - {name: Liberec, lat: 50.7663, lon: 15.0543, population:   104_000}
+    - {name: Olomouc, lat: 49.5938, lon: 17.2509, population:   100_000}
+
+DE:
+  name: Germany
+  cities:
+    - {name: Berlin,    lat: 52.5200, lon: 13.4050, population: 3_669_000}
+    - {name: Hamburg,   lat: 53.5511, lon:  9.9937, population: 1_847_000}
+    - {name: Munich,    lat: 48.1351, lon: 11.5820, population: 1_484_000}
+    - {name: Cologne,   lat: 50.9375, lon:  6.9603, population: 1_087_000}
+    - {name: Frankfurt, lat: 50.1109, lon:  8.6821, population:   763_000}
+    - {name: Stuttgart, lat: 48.7758, lon:  9.1829, population:   636_000}
+
+DK:
+  name: Denmark
+  cities:
+    - {name: Copenhagen, lat: 55.6761, lon: 12.5683, population: 633_000}
+    - {name: Aarhus,     lat: 56.1629, lon: 10.2039, population: 285_000}
+    - {name: Odense,     lat: 55.4038, lon: 10.4024, population: 180_000}
+    - {name: Aalborg,    lat: 57.0488, lon:  9.9217, population: 117_000}
+    - {name: Esbjerg,    lat: 55.4765, lon:  8.4594, population:  72_000}
+    - {name: Randers,    lat: 56.4607, lon: 10.0364, population:  62_000}
+
+EE:
+  name: Estonia
+  cities:
+    - {name: Tallinn,      lat: 59.4370, lon: 24.7536, population: 437_000}
+    - {name: Tartu,        lat: 58.3780, lon: 26.7290, population:  95_000}
+    - {name: Narva,        lat: 59.3797, lon: 28.1791, population:  54_000}
+    - {name: Parnu,        lat: 58.3859, lon: 24.4971, population:  51_000}
+    - {name: Kohtla-Jarve, lat: 59.3986, lon: 27.2731, population:  33_000}
+    - {name: Viljandi,     lat: 58.3639, lon: 25.5900, population:  17_000}
+
+ES:
+  name: Spain
+  cities:
+    - {name: Madrid,    lat: 40.4168, lon: -3.7038, population: 3_266_000}
+    - {name: Barcelona, lat: 41.3874, lon:  2.1686, population: 1_636_000}
+    - {name: Valencia,  lat: 39.4699, lon: -0.3763, population:   795_000}
+    - {name: Seville,   lat: 37.3891, lon: -5.9845, population:   689_000}
+    - {name: Zaragoza,  lat: 41.6488, lon: -0.8891, population:   675_000}
+    - {name: Malaga,    lat: 36.7213, lon: -4.4214, population:   575_000}
+
+FI:
+  name: Finland
+  # Espoo and Vantaa skipped: suburbs of Helsinki.
+  cities:
+    - {name: Helsinki,  lat: 60.1699, lon: 24.9384, population: 653_000}
+    - {name: Tampere,   lat: 61.4978, lon: 23.7610, population: 239_000}
+    - {name: Oulu,      lat: 65.0121, lon: 25.4651, population: 205_000}
+    - {name: Turku,     lat: 60.4518, lon: 22.2666, population: 194_000}
+    - {name: Jyvaskyla, lat: 62.2426, lon: 25.7473, population: 143_000}
+    - {name: Lahti,     lat: 60.9827, lon: 25.6612, population: 120_000}
+
+FR:
+  name: France
+  cities:
+    - {name: Paris,     lat: 48.8566, lon:  2.3522, population: 2_175_000}
+    - {name: Marseille, lat: 43.2965, lon:  5.3698, population:   870_000}
+    - {name: Lyon,      lat: 45.7640, lon:  4.8357, population:   516_000}
+    - {name: Toulouse,  lat: 43.6047, lon:  1.4442, population:   479_000}
+    - {name: Nice,      lat: 43.7102, lon:  7.2620, population:   342_000}
+    - {name: Nantes,    lat: 47.2184, lon: -1.5536, population:   309_000}
+
+GB:
+  name: United Kingdom
+  cities:
+    - {name: London,     lat: 51.5074, lon: -0.1278, population: 8_982_000}
+    - {name: Birmingham, lat: 52.4862, lon: -1.8904, population: 1_141_000}
+    - {name: Leeds,      lat: 53.8008, lon: -1.5491, population:   793_000}
+    - {name: Glasgow,    lat: 55.8642, lon: -4.2518, population:   633_000}
+    - {name: Sheffield,  lat: 53.3811, lon: -1.4701, population:   585_000}
+    - {name: Manchester, lat: 53.4808, lon: -2.2426, population:   553_000}
+
+GR:
+  name: Greece
+  # Piraeus skipped: suburb of Athens. Heraklion skipped: Crete was not connected
+  # to the mainland grid before 2021.
+  cities:
+    - {name: Athens,       lat: 37.9838, lon: 23.7275, population: 664_000}
+    - {name: Thessaloniki, lat: 40.6401, lon: 22.9444, population: 325_000}
+    - {name: Patras,       lat: 38.2466, lon: 21.7346, population: 214_000}
+    - {name: Larissa,      lat: 39.6390, lon: 22.4191, population: 163_000}
+    - {name: Volos,        lat: 39.3610, lon: 22.9425, population: 144_000}
+    - {name: Ioannina,     lat: 39.6650, lon: 20.8537, population: 113_000}
+
+HR:
+  name: Croatia
+  cities:
+    - {name: Zagreb,          lat: 45.8150, lon: 15.9819, population: 790_000}
+    - {name: Split,           lat: 43.5081, lon: 16.4402, population: 178_000}
+    - {name: Rijeka,          lat: 45.3271, lon: 14.4422, population: 128_000}
+    - {name: Osijek,          lat: 45.5550, lon: 18.6955, population: 108_000}
+    - {name: Zadar,           lat: 44.1194, lon: 15.2314, population:  75_000}
+    - {name: Slavonski Brod,  lat: 45.1603, lon: 18.0156, population:  59_000}
+
+HU:
+  name: Hungary
+  cities:
+    - {name: Budapest, lat: 47.4979, lon: 19.0402, population: 1_752_000}
+    - {name: Debrecen, lat: 47.5316, lon: 21.6273, population:   202_000}
+    - {name: Szeged,   lat: 46.2530, lon: 20.1414, population:   161_000}
+    - {name: Miskolc,  lat: 48.1035, lon: 20.7784, population:   155_000}
+    - {name: Pecs,     lat: 46.0727, lon: 18.2323, population:   142_000}
+    - {name: Gyor,     lat: 47.6875, lon: 17.6504, population:   129_000}
+
+IE:
+  name: Ireland
+  # Cities and suburbs (census 2016): Irish city boundaries cut through the urban areas.
+  cities:
+    - {name: Dublin,    lat: 53.3498, lon: -6.2603, population: 1_173_000}
+    - {name: Cork,      lat: 51.8985, lon: -8.4756, population:   209_000}
+    - {name: Limerick,  lat: 52.6638, lon: -8.6267, population:    94_000}
+    - {name: Galway,    lat: 53.2707, lon: -9.0568, population:    80_000}
+    - {name: Waterford, lat: 52.2593, lon: -7.1101, population:    54_000}
+    - {name: Drogheda,  lat: 53.7179, lon: -6.3561, population:    41_000}
+
+IT:
+  name: Italy
+  cities:
+    - {name: Rome,    lat: 41.9028, lon: 12.4964, population: 2_873_000}
+    - {name: Milan,   lat: 45.4642, lon:  9.1900, population: 1_352_000}
+    - {name: Naples,  lat: 40.8518, lon: 14.2681, population:   967_000}
+    - {name: Turin,   lat: 45.0703, lon:  7.6869, population:   875_000}
+    - {name: Palermo, lat: 38.1157, lon: 13.3615, population:   668_000}
+    - {name: Genoa,   lat: 44.4056, lon:  8.9463, population:   580_000}
+
+LT:
+  name: Lithuania
+  cities:
+    - {name: Vilnius,   lat: 54.6872, lon: 25.2797, population: 547_000}
+    - {name: Kaunas,    lat: 54.8985, lon: 23.9036, population: 289_000}
+    - {name: Klaipeda,  lat: 55.7033, lon: 21.1443, population: 148_000}
+    - {name: Siauliai,  lat: 55.9349, lon: 23.3137, population: 100_000}
+    - {name: Panevezys, lat: 55.7348, lon: 24.3575, population:  88_000}
+    - {name: Alytus,    lat: 54.3963, lon: 24.0459, population:  51_000}
+
+LU:
+  name: Luxembourg
+  # Communes. The whole country spans only a few ERA5 grid cells.
+  cities:
+    - {name: Luxembourg,       lat: 49.6116, lon: 6.1319, population: 122_000}
+    - {name: Esch-sur-Alzette, lat: 49.4958, lon: 5.9806, population:  36_000}
+    - {name: Differdange,      lat: 49.5242, lon: 5.8914, population:  27_000}
+    - {name: Dudelange,        lat: 49.4806, lon: 6.0875, population:  21_000}
+    - {name: Petange,          lat: 49.5586, lon: 5.8806, population:  19_000}
+    - {name: Sanem,            lat: 49.5481, lon: 5.9289, population:  17_000}
+
+LV:
+  name: Latvia
+  cities:
+    - {name: Riga,       lat: 56.9496, lon: 24.1052, population: 632_000}
+    - {name: Daugavpils, lat: 55.8714, lon: 26.5161, population:  83_000}
+    - {name: Liepaja,    lat: 56.5047, lon: 21.0108, population:  69_000}
+    - {name: Jelgava,    lat: 56.6511, lon: 23.7214, population:  56_000}
+    - {name: Jurmala,    lat: 56.9680, lon: 23.7704, population:  50_000}
+    - {name: Ventspils,  lat: 57.3894, lon: 21.5606, population:  34_000}
+
+ME:
+  name: Montenegro
+  # Settlements (census 2011), not municipalities.
+  cities:
+    - {name: Podgorica,    lat: 42.4304, lon: 19.2594, population: 151_000}
+    - {name: Niksic,       lat: 42.7731, lon: 18.9445, population:  57_000}
+    - {name: Pljevlja,     lat: 43.3567, lon: 19.3584, population:  19_000}
+    - {name: Bijelo Polje, lat: 43.0383, lon: 19.7476, population:  15_000}
+    - {name: Cetinje,      lat: 42.3906, lon: 18.9142, population:  14_000}
+    - {name: Bar,          lat: 42.0931, lon: 19.1003, population:  14_000}
+
+NL:
+  name: Netherlands
+  cities:
+    - {name: Amsterdam, lat: 52.3676, lon: 4.9041, population: 872_000}
+    - {name: Rotterdam, lat: 51.9244, lon: 4.4777, population: 651_000}
+    - {name: The Hague, lat: 52.0705, lon: 4.3007, population: 545_000}
+    - {name: Utrecht,   lat: 52.0907, lon: 5.1214, population: 357_000}
+    - {name: Eindhoven, lat: 51.4416, lon: 5.4697, population: 234_000}
+    - {name: Groningen, lat: 53.2194, lon: 6.5665, population: 233_000}
+
+"NO":  # quoted: YAML would otherwise read NO as the boolean false
+  name: Norway
+  # Baerum skipped: suburb of Oslo.
+  cities:
+    - {name: Oslo,         lat: 59.9139, lon: 10.7522, population: 693_000}
+    - {name: Bergen,       lat: 60.3913, lon:  5.3221, population: 284_000}
+    - {name: Trondheim,    lat: 63.4305, lon: 10.3951, population: 205_000}
+    - {name: Stavanger,    lat: 58.9700, lon:  5.7331, population: 144_000}
+    - {name: Kristiansand, lat: 58.1599, lon:  7.9956, population: 112_000}
+    - {name: Drammen,      lat: 59.7439, lon: 10.2045, population: 101_000}
+
+PL:
+  name: Poland
+  cities:
+    - {name: Warsaw,  lat: 52.2297, lon: 21.0122, population: 1_791_000}
+    - {name: Krakow,  lat: 50.0647, lon: 19.9450, population:   779_000}
+    - {name: Lodz,    lat: 51.7592, lon: 19.4560, population:   679_000}
+    - {name: Wroclaw, lat: 51.1079, lon: 17.0385, population:   643_000}
+    - {name: Poznan,  lat: 52.4064, lon: 16.9252, population:   534_000}
+    - {name: Gdansk,  lat: 54.3520, lon: 18.6466, population:   471_000}
+
+PT:
+  name: Portugal
+  # Sintra, Vila Nova de Gaia, Amadora, Cascais, Loures skipped: suburbs of
+  # Lisbon or Porto. Funchal skipped: Madeira has its own grid.
+  cities:
+    - {name: Lisbon,     lat: 38.7223, lon: -9.1393, population: 545_000}
+    - {name: Porto,      lat: 41.1579, lon: -8.6291, population: 232_000}
+    - {name: Braga,      lat: 41.5454, lon: -8.4265, population: 193_000}
+    - {name: Guimaraes,  lat: 41.4425, lon: -8.2918, population: 156_000}
+    - {name: Coimbra,    lat: 40.2033, lon: -8.4103, population: 143_000}
+    - {name: Leiria,     lat: 39.7436, lon: -8.8071, population: 128_000}
+
+RO:
+  name: Romania
+  cities:
+    - {name: Bucharest,   lat: 44.4268, lon: 26.1025, population: 1_883_000}
+    - {name: Cluj-Napoca, lat: 46.7712, lon: 23.6236, population:   324_000}
+    - {name: Timisoara,   lat: 45.7489, lon: 21.2087, population:   319_000}
+    - {name: Iasi,        lat: 47.1585, lon: 27.6014, population:   290_000}
+    - {name: Constanta,   lat: 44.1598, lon: 28.6348, population:   284_000}
+    - {name: Craiova,     lat: 44.3302, lon: 23.7949, population:   269_000}
+
+RS:
+  name: Serbia
+  # Excluding Kosovo, which is not part of the Serbian load data.
+  cities:
+    - {name: Belgrade,   lat: 44.7866, lon: 20.4489, population: 1_166_000}
+    - {name: Novi Sad,   lat: 45.2671, lon: 19.8335, population:   250_000}
+    - {name: Nis,        lat: 43.3209, lon: 21.8958, population:   184_000}
+    - {name: Kragujevac, lat: 44.0128, lon: 20.9114, population:   150_000}
+    - {name: Subotica,   lat: 46.1003, lon: 19.6658, population:    97_000}
+    - {name: Zrenjanin,  lat: 45.3836, lon: 20.3819, population:    76_000}
+
+SE:
+  name: Sweden
+  cities:
+    - {name: Stockholm,  lat: 59.3293, lon: 18.0686, population: 975_000}
+    - {name: Gothenburg, lat: 57.7089, lon: 11.9746, population: 580_000}
+    - {name: Malmo,      lat: 55.6050, lon: 13.0038, population: 344_000}
+    - {name: Uppsala,    lat: 59.8586, lon: 17.6389, population: 230_000}
+    - {name: Linkoping,  lat: 58.4108, lon: 15.6214, population: 164_000}
+    - {name: Orebro,     lat: 59.2753, lon: 15.2134, population: 156_000}
+
+SI:
+  name: Slovenia
+  cities:
+    - {name: Ljubljana,  lat: 46.0569, lon: 14.5058, population: 295_000}
+    - {name: Maribor,    lat: 46.5547, lon: 15.6459, population: 112_000}
+    - {name: Kranj,      lat: 46.2389, lon: 14.3556, population:  57_000}
+    - {name: Koper,      lat: 45.5481, lon: 13.7302, population:  53_000}
+    - {name: Celje,      lat: 46.2397, lon: 15.2677, population:  49_000}
+    - {name: Novo Mesto, lat: 45.8011, lon: 15.1710, population:  37_000}
+
+SK:
+  name: Slovakia
+  cities:
+    - {name: Bratislava,      lat: 48.1486, lon: 17.1077, population: 437_000}
+    - {name: Kosice,          lat: 48.7164, lon: 21.2611, population: 239_000}
+    - {name: Presov,          lat: 48.9985, lon: 21.2339, population:  89_000}
+    - {name: Zilina,          lat: 49.2231, lon: 18.7394, population:  81_000}
+    - {name: Banska Bystrica, lat: 48.7363, lon: 19.1462, population:  78_000}
+    - {name: Nitra,           lat: 48.3069, lon: 18.0864, population:  77_000}
+
+UA:
+  name: Ukraine
+  # Donetsk skipped: occupied by russian terrorists, so not in the load data.
+  cities:
+    - {name: Kyiv,         lat: 50.4501, lon: 30.5234, population: 2_967_000}
+    - {name: Kharkiv,      lat: 49.9935, lon: 36.2304, population: 1_443_000}
+    - {name: Odesa,        lat: 46.4825, lon: 30.7233, population: 1_017_000}
+    - {name: Dnipro,       lat: 48.4647, lon: 35.0462, population:   994_000}
+    - {name: Zaporizhzhia, lat: 47.8388, lon: 35.1396, population:   731_000}
+    - {name: Lviv,         lat: 49.8397, lon: 24.0297, population:   721_000}
