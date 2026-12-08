@@ -82,11 +82,9 @@ Weather is downloaded only for the countries that pass the load-data audit.
 ### what quantile to predict?
 Predicting a single number (the median/50th percentile) assumes under-predicting and over-predicting cost the exact same amount.
 
-Since running short of electricity is riskier and usually more expensive, an operator needs a safety buffer (e.g., predicting the 80th or 90th percentile instead of the 50th).
+Since running short of electricity is riskier and usually more expensive, an operator needs a safety buffer.
 
-Because different operators have different risk tolerances, your model should output quantiles (e.g., the 10th, 50th, and 90th percentiles) so the operator can choose their own safety margin.
-
-It means: 90% of the time, the delivery finishes at or before 52 minutes, and 10% of the time it takes even longer than 52 minutes.
+Because different operators have different risk tolerances, your model should output quantiles so the operator can choose their own safety margin.
 
 **1. Which countries and which time resolution.**
 The recommendation is only useful if it holds for every country the operator covers,

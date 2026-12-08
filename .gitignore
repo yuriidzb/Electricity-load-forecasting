@@ -1,2 +1,4 @@
 # ignore the heavy raw data (original source and converted variations)
 data/
+
+__pycache__/

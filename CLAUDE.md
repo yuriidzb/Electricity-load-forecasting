@@ -61,7 +61,11 @@ README.md holds the business context and the key decisions.
 
 ## Status / next steps
 
-- [ ] Baselines: seasonal naive (same hour last week) and the TSO `load_forecast`.
+- [x] Seasonal naive baseline (notebook 4): naive = load 168 h ago + per-country error quantiles
+      from 2015–2018, scored on 2019. Quantiles `[0.25, 0.5, 0.75, 0.9, 0.95]` (no cost ratio is
+      assumed; the operator picks q = c_under / (c_under + c_over)). Metric: `pinball_pct`
+      (pinball / actual load, %); baseline mean 1.87%. Results table at the end of notebook 4.
+- [ ] TSO `load_forecast` benchmark (final comparison only).
 - [ ] Features: lags ≥ 36 h, calendar, weather (`is_holiday` already done in notebook 2).
 - [ ] Multicollinearity *after* the lags: Spearman matrix, drop one of each pair > ~0.95;
       VIF only for SARIMA exogenous variables.
