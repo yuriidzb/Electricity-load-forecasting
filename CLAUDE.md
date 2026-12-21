@@ -1,9 +1,11 @@
 # Electricity load forecasting (portfolio project)
 
 Scenario: a TSO submits day-ahead **quantile** forecasts of hourly load for several European
-countries, with a **12:00 cut-off on day D** for all 24 hours of D+1. Main model: one global
-LightGBM (quantile objective); SARIMA for ~3 representative countries for comparison.
-README.md holds the business context and the key decisions.
+countries, issued at the **end of day D** for all 24 hours of D+1. Main model: one global
+tree model with a quantile objective, chosen by testing (LightGBM, XGBoost, CatBoost, ...) on the
+same features and validation; SARIMA for ~3 representative countries for comparison.
+README.md holds the business context and the key decisions; it is a draft and will change as
+the work shows what is right.
 
 ## Data
 
@@ -54,7 +56,7 @@ README.md holds the business context and the key decisions.
   (`interpolate(method="polynomial", order=2)`), chosen by random masking with a 5% worst-country
   error rule; a `load_imputed` flag marks them (never score on them). Longer gaps stay NaN:
   LightGBM drops rows with a NaN target; SARIMA countries are chosen among those without gaps.
-- **Forecast setup**: only lags ≥ 36 h (e.g. 48, 168). Observed weather stands in for weather
+- **Forecast setup**: only lags ≥ 1 day (24 h; e.g. 24, 48, 168), so lag 1 on a daily grid is allowed. Observed weather stands in for weather
   forecasts (stated as a limitation).
 - **Retraining question**: answered by a rolling-origin backtest (frozen vs monthly-retrained
   model), not by feature-drift (PSI) checks.
@@ -66,9 +68,12 @@ README.md holds the business context and the key decisions.
       assumed; the operator picks q = c_under / (c_under + c_over)). Metric: `pinball_pct`
       (pinball / actual load, %); baseline mean 1.87%. Results table at the end of notebook 4.
 - [ ] TSO `load_forecast` benchmark (final comparison only).
-- [ ] Features: lags ≥ 36 h, calendar, weather (`is_holiday` already done in notebook 2).
+- [ ] Features: lags ≥ 24 h, calendar, weather (`is_holiday` already done in notebook 2).
 - [ ] Multicollinearity *after* the lags: Spearman matrix, drop one of each pair > ~0.95;
       VIF only for SARIMA exogenous variables.
-- [ ] Global LightGBM quantile model, load scaled by each country's training mean.
+- [ ] Modelling notebook: compare tree models (quantile objective) on the current features,
+      pinball loss + calibration on 2019 against the baseline; load scaled by each country's
+      training mean.
+- [ ] Autocorrelation notebook: residual ACF of the model → which lags (≥ 24 h) to add; rescore.
 - [ ] Backtest on 2019, pinball loss + calibration per country; inspect the worst countries.
 - [ ] SARIMA for ~3 gap-free countries.

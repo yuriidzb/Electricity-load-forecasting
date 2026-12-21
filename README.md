@@ -1,6 +1,6 @@
 ## Business context (assumed scenario)
 
-A transmission system operator must submit, every day before noon, a forecast of
+A transmission system operator must submit, at the end of every day, a forecast of
 each hour of the next day's electricity demand for several countries. Errors are
 costly and asymmetric: a shortfall must be covered at short notice, usually at a
 higher price, and threatens supply security; a surplus means paying for reserves
@@ -23,7 +23,7 @@ and maintaining it.
 - **Maintenance cost:** number of models, retraining time, and accuracy decay
   without retraining, measured experimentally.
 - **Operational realism:** every forecast uses only information available at the
-  noon cut-off on the day before.
+  end of the day before.
 - **Deployment:** a reproducible pipeline and an inference service that returns
   next-day quantile forecasts for a requested country and date.
 
@@ -97,9 +97,9 @@ invent data.
 
 **2. A forecasting setup that matches operation.**
 An accuracy figure is worthless if it relies on information the operator would not
-have. Forecasts are therefore issued at 12:00 on day D for all 24 hours of day D+1.
-The last known load is at D 11:00, which makes lags shorter than 36 hours unusable
-for some target hours; only lags of at least 36 hours (e.g. 48, 168) are allowed.
+have. Forecasts are therefore issued at the end of day D for all 24 hours of day D+1.
+The last known load is at D 23:00, so every lag must reach back at least one day
+(24 hours, e.g. 24, 48, 168); nothing from D+1 itself is used.
 Measured weather stands in for weather forecasts. This "oracle" assumption makes
 results optimistic, and it is stated as a limitation.
 
