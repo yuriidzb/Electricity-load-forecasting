@@ -5,7 +5,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2
-from statsmodels.tsa.stattools import acf, adfuller, kpss
+from statsmodels.tsa.seasonal import MSTL
+from statsmodels.tsa.stattools import acf, adfuller, kpss, pacf
 
 
 def check_time_consistency(df: pd.DataFrame, time_col: str = "utc_timestamp", step: str | None = None) -> pd.Series:
@@ -131,15 +132,20 @@ def check_stationarity(
         verbose (bool, default=True): Print results to console.
 
     Returns:
-        dict: {'adf': {...}, 'kpss': {...}, 'verdict': str, 'agreement': bool}
+        dict: {'adf': {...}, 'kpss': {...}, 'verdict': str, 'agreement': bool},
+        or None if the series is constant.
     """
     s = series.dropna().astype(float)
     n = len(s)
     if n < 10:
         raise ValueError("Series too short for stationarity testing (need more observations).")
+    if s.max() == s.min():
+        if verbose:
+            print(f"--- Stationarity check [{target_name}]: constant series, skipped ---")
+        return None  # constant series (e.g. radiation at night): nothing to test
 
     # --- ADF ---
-    adf_stat, adf_pvalue, adf_usedlag, adf_nobs, adf_crit = adfuller(s.values, regression=regression, autolag="AIC", result_object=False)[:5]
+    adf_stat, adf_pvalue, adf_usedlag, adf_nobs, adf_crit = adfuller(s.values, regression=regression, autolag="AIC")[:5]
     adf_is_stationary = adf_pvalue < alpha
 
     # --- KPSS ---
@@ -188,7 +194,34 @@ def check_stationarity(
     }
 
 
-def to_grid(df, group, values, time_col="flight_date", freq="W"):
+def panel_stationarity(grid, regression="c", alpha=0.05, min_steps=52, max_gap_share=0.10, verbose=True):
+    """
+    ADF + KPSS on every entity of a grid that has enough history.
+
+    Returns (per_entity table, share of each verdict, Maddala-Wu p-value).
+    """
+    rows = []
+    usable = grid_coverage(grid, min_steps, max_gap_share, verbose).query("usable").index
+    for entity in usable:
+        s = grid[entity].dropna()
+        if s.max() == s.min():
+            continue  # constant series (e.g. radiation at night): nothing to test
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # KPSS p-value clipped to [0.01, 0.10]
+            adf_p = adfuller(s.to_numpy(), regression=regression, autolag="AIC")[1]
+            kpss_p = kpss(s.to_numpy(), regression=regression, nlags="auto")[1]
+        rows.append({"entity": entity, "n_steps": len(s), "adf_p": adf_p, "kpss_p": kpss_p, "verdict": _adf_kpss_verdict(adf_p, kpss_p, alpha)})
+    per_entity = pd.DataFrame(rows)
+    if per_entity.empty:
+        raise ValueError("No entity has enough history: lower min_steps or use a coarser grid.")
+    shares = per_entity["verdict"].value_counts(normalize=True).round(2)
+    # Maddala-Wu: combine the ADF p-values of all entities into one test
+    fisher_stat = -2 * np.log(per_entity["adf_p"].clip(lower=1e-300)).sum()
+    maddala_wu_p = chi2.sf(fisher_stat, df=2 * len(per_entity))
+    return per_entity, shares, maddala_wu_p
+
+
+def to_grid(df, group, values, time_col, freq):
     """Put every entity on a regular time grid.
     Returns a frame: one row per time step (e.g. week), one column per entity,
     holding the mean of `values` in that step. Missing steps stay NaN, so that
@@ -200,12 +233,15 @@ def to_grid(df, group, values, time_col="flight_date", freq="W"):
     return grid.reindex(full_range).rename_axis("_step")
 
 
-def grid_coverage(grid, min_steps=52, max_gap_share=0.10):
-    """How much usable history each entity has on this grid.
+def grid_coverage(grid, min_steps=52, max_gap_share=0.10, verbose=True):
+    """
+    How much usable history each entity has on this grid.
+
     observed_steps    - steps with data.
     gap_share_in_span - share of empty steps between the entity's first and last observation
                         (steps before it started / after it stopped don't count as gaps).
-    usable            - enough history and few enough gaps for the tests and the ACF."""
+    usable            - enough history and few enough gaps for the tests and the ACF.
+    """
 
     def gap_share(s):
         if s.first_valid_index() is None:
@@ -216,8 +252,26 @@ def grid_coverage(grid, min_steps=52, max_gap_share=0.10):
     cov["usable"] = (cov["observed_steps"] >= min_steps) & (cov["gap_share_in_span"] <= max_gap_share)
     n_usable = int(cov["usable"].sum())
     data_share = cov.loc[cov["usable"], "observed_steps"].sum() / cov["observed_steps"].sum()
-    print(f"{grid.shape[0]} steps | usable entities: {n_usable} of {len(cov)} | they hold {data_share:.0%} of the observed entity-steps")
+    if verbose:
+        print(f"{grid.shape[0]} steps | usable entities: {n_usable} of {len(cov)} | they hold {data_share:.0%} of the observed entity-steps")
     return cov
+
+
+def get_noise_band(grid, coverage, basic_min: int = 50):
+    usable = grid[coverage.index[coverage["usable"]]]  # usable entities only
+    N = usable.shape[1]
+    if N == 0:
+        return np.nan  # no usable entities: this grouping can't be judged
+    if N == 1:
+        return 2 / np.sqrt(len(grid))  # one series: the plain Box & Jenkins band
+
+    corr = usable.corr(min_periods=basic_min).to_numpy()  # correlation between every pair (pairs with < BASIC_MIN common steps are skipped)
+    r_mean = np.nanmean(corr[~np.eye(len(corr), dtype=bool)])  # average over pairs, excluding each entity with itself
+    n = len(grid)  # steps
+    N_eff = N / (1 + (N - 1) * r_mean)  # effective number of independent entities
+    band = 2 / np.sqrt(N_eff * n)
+
+    return band
 
 
 def _adf_kpss_verdict(adf_p, kpss_p, alpha):
@@ -231,26 +285,79 @@ def _adf_kpss_verdict(adf_p, kpss_p, alpha):
     return "inconclusive"  # ADF: unit root, KPSS: stationary -> usually too little data
 
 
-def panel_stationarity(grid, regression="c", alpha=0.05, min_steps=52, max_gap_share=0.10):
-    """ADF + KPSS on every entity of a grid that has enough history.
-    Returns (per_entity table, share of each verdict, Maddala-Wu p-value)."""
-    rows = []
-    usable = grid_coverage(grid, min_steps, max_gap_share).query("usable").index
+def seasonal_strength(series, periods, windows, iterate=2):
+    """
+    MSTL on one entity.
+
+    Returns ({period: F_s}, seasonal parts: one column per period, original NaNs restored),
+    or (None, None) if the series is constant. A period needs more than 2 full cycles in the span, otherwise F_s = NaN.
+    """
+    s = series.loc[series.first_valid_index() : series.last_valid_index()]  # trim to the span: no edge filling
+    if s.max() == s.min():
+        return None, None  # constant (radiation at night)
+    pairs = sorted(zip(periods, windows))  # MSTL sorts periods: keep windows matched
+    fitting = [(p, w) for p, w in pairs if 2 * p < len(s)]  # MSTL would drop the rest (with a warning)
+    strength = {p: np.nan for p in periods}
+    if not fitting:
+        return strength, pd.DataFrame(index=series.index)
+    filled = s.interpolate(method="linear", limit_area="inside")  # only inner gaps (≤ max_gap_share by coverage)
+    res = MSTL(filled, periods=[p for p, _ in fitting], windows=[w for _, w in fitting], iterate=iterate).fit()
+    seas = res.seasonal.to_frame() if res.seasonal.ndim == 1 else res.seasonal
+    seas.columns = [p for p, _ in fitting]  # name each column by its period
+    for p in seas.columns:
+        strength[p] = max(0.0, 1 - res.resid.var() / (seas[p] + res.resid).var())
+    return strength, seas.where(s.notna(), axis=0).reindex(series.index)  # filled steps back to NaN
+
+
+def panel_seasonality(grid, periods, windows, iterate=2, strength_min=0.64, n_shuffles=20, quantile=0.95, min_steps=52, max_gap_share=0.10, random_state=0, verbose=True):
+    """
+    MSTL on every entity of a grid that has enough history.
+
+    A season counts as real if F_s >= limit = max(strength_min, chance level). The chance level is the
+    `quantile` of F_s on `n_shuffles` shuffled copies of up to 3 entities (shuffling destroys any season).
+    Returns (per_entity F_s table, share of seasonal entities per period, limit per period,
+             seasonally adjusted grid: only the real seasons removed).
+    """
+    usable = grid_coverage(grid, min_steps, max_gap_share, verbose).query("usable").index
+    rng = np.random.default_rng(random_state)
+
+    # ----- chance level: once per grid (every entity of a grid has the same length) -----
+    shuffled_fs = {p: [] for p in periods}
+    for entity in usable[:3]:
+        values = grid[entity].dropna().to_numpy()
+        for _ in range(n_shuffles):
+            strength, _ = seasonal_strength(pd.Series(rng.permutation(values)), periods, windows, iterate)
+            for p in periods:
+                shuffled_fs[p].append(np.nan if strength is None else strength[p])
+    limits = {}
+    for p, values in shuffled_fs.items():
+        chance = np.nanquantile(values, quantile) if np.isfinite(values).any() else 0.0  # all NaN: period too long
+        limits[p] = max(strength_min, chance)
+
+    # ----- F_s per entity; remove only the seasons that passed -----
+    rows, adjusted = [], {}
     for entity in usable:
-        s = grid[entity].dropna()
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # KPSS p-value clipped to [0.01, 0.10]
-            adf_p = adfuller(s.to_numpy(), regression=regression, autolag="AIC", result_object=False)[1]
-            kpss_p = kpss(s.to_numpy(), regression=regression, nlags="auto")[1]
-        rows.append({"entity": entity, "n_steps": len(s), "adf_p": adf_p, "kpss_p": kpss_p, "verdict": _adf_kpss_verdict(adf_p, kpss_p, alpha)})
+        strength, seas = seasonal_strength(grid[entity], periods, windows, iterate)
+        if strength is None:
+            continue  # constant series: nothing to decompose
+        rows.append({"entity": entity, **strength})
+        real = [p for p in seas.columns if strength[p] >= limits[p]]
+        adjusted[entity] = grid[entity] - seas[real].sum(axis=1) if real else grid[entity]
     per_entity = pd.DataFrame(rows)
-    if per_entity.empty:
-        raise ValueError("No entity has enough history: lower min_steps or use a coarser grid.")
-    shares = per_entity["verdict"].value_counts(normalize=True).round(2)
-    # Maddala-Wu: combine the ADF p-values of all entities into one test
-    fisher_stat = -2 * np.log(per_entity["adf_p"].clip(lower=1e-300)).sum()
-    maddala_wu_p = chi2.sf(fisher_stat, df=2 * len(per_entity))
-    return per_entity, shares, maddala_wu_p
+    shares = pd.Series({p: (per_entity[p] >= limits[p]).mean() for p in periods}).round(2)
+    adjusted_grid = pd.DataFrame(adjusted, index=grid.index)
+    adjusted_grid.columns = adjusted_grid.columns.set_names(grid.columns.names)
+    return per_entity, shares, limits, adjusted_grid
+
+
+def mean_pacf(grid, max_lag, min_steps):
+    """PACF of every entity's series, averaged over entities (lags 1..max_lag). Inner gaps are interpolated first: pacf can't take NaNs."""
+    pacfs = []
+    for c in grid.columns:
+        s = grid[c].interpolate(method="linear", limit_area="inside").dropna()
+        if len(s) >= min_steps:
+            pacfs.append(pacf(s.to_numpy(), nlags=max_lag, method="ywadjusted")[1:])
+    return pd.Series(np.nanmean(pacfs, axis=0), index=range(1, max_lag + 1), name=f"{len(pacfs)} entities")
 
 
 def mean_acf(grid, max_lag, min_steps=None):
@@ -268,13 +375,16 @@ def mean_ccf(grid_y, grid_x, lags, min_pairs=None):
     out = []
     for c in common:
         y, x = grid_y[c], grid_x[c]
-        if pd.concat([y, x], axis=1).dropna().shape[0] < min_pairs:
+        pairs = pd.concat([y, x], axis=1).dropna()
+        if pairs.shape[0] < min_pairs:
             continue
+        if (pairs.std() == 0).any():
+            continue  # a constant series (e.g. radiation at night): correlation is undefined (0 / 0)
         out.append([y.corr(x.shift(k)) for k in lags])
     return pd.Series(np.nanmean(out, axis=0), index=list(lags), name=f"{len(out)} entities")
 
 
-def add_time_feature(df, group, values, lag, window=1, time_col="flight_date", freq="W", name=None):
+def add_time_feature(df, group, values, lag, window=1, time_col="local_datetime", freq="D", name=None):
     """For every row: the mean of `values` over its `group`, taken over the `window`
     steps that END `lag` steps before the row's own step.
     window=1 -> a plain lag. Use lag >= horizon, so the value is known in production."""
@@ -282,7 +392,7 @@ def add_time_feature(df, group, values, lag, window=1, time_col="flight_date", f
     grid = to_grid(df, group, values, time_col, freq)
     feature = grid.shift(lag).rolling(window, min_periods=1).mean()
     name = name or f"{values}_by_{'_'.join(group)}_lag{lag}_w{window}"
-    long = feature.stack(list(range(feature.columns.nlevels))).rename(name).reset_index()
+    long = feature.stack(list(range(feature.columns.nlevels)), future_stack=True).rename(name).dropna().reset_index()
     step = df[time_col].dt.to_period(freq).rename("_step")
     out = df.assign(_step=step).merge(long, on=["_step"] + group, how="left")
     out.index = df.index
