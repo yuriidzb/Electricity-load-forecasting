@@ -102,3 +102,11 @@ def score_change_target(df: pd.DataFrame, features: list[str], lgb_params: dict,
         # custom pinball loss at 0.5 percentile
         maes.append(pinball_pct(val_rows[target], forecast, q=0.5))
     return maes
+
+
+# bins all categorical nulls into a separate "missing" category required by catboost, it doesn't do it on its own
+def fill_categorical_nulls(df, columns):
+    df = df.copy()
+    for column in columns:
+        df[column] = df[column].astype(str).fillna("missing").replace("nan", "missing")
+    return df
